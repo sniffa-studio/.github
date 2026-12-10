@@ -1,0 +1,72 @@
+name: gradle-release
+
+on:
+  workflow_call:
+    inputs:
+      java-version:
+        type: string
+        default: "21"
+      build-workflow:
+        description: Workflow file that builds and publishes a tag, started for the new tag
+        type: string
+        default: build.yml
+    secrets:
+      SNIFFA_MAVEN_USER:
+        required: false
+      SNIFFA_MAVEN_PASSWORD:
+        required: false
+
+jobs:
+  release:
+    runs-on: [self-hosted, sniffa]
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java-version }}
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: true
+
+      - name: Tag the next release
+        id: tag
+        env:
+          SNIFFA_MAVEN_USER: ${{ secrets.SNIFFA_MAVEN_USER }}
+          SNIFFA_MAVEN_PASSWORD: ${{ secrets.SNIFFA_MAVEN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          chmod +x gradlew
+          ./gradlew release -Ppush=true --quiet
+          echo "tag=$(git describe --tags --abbrev=0 --match 'v*')" >> "$GITHUB_OUTPUT"
+
+      - name: GitHub release with the changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git tag -l --format='%(contents:body)' "$TAG" > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+          {
+            echo "### Released $TAG"
+            echo
+            cat "$RUNNER_TEMP/notes.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          BUILD: ${{ inputs.build-workflow }}
+        run: gh workflow run "$BUILD" --ref "$TAG"
