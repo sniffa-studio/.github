@@ -1,0 +1,6 @@
+{
+  "name": "Sniffa Release",
+  "description": "Release button: tags the next version from the commits, writes a GitHub release with the changes and builds the tag.",
+  "iconName": "octicon tag",
+  "categories": ["Java"]
+}

@@ -1,0 +1,12 @@
+name: release
+
+on:
+  workflow_dispatch:
+
+jobs:
+  release:
+    uses: sniffa-studio/.github/.github/workflows/gradle-release.yml@main
+    permissions:
+      contents: write
+      actions: write
+    secrets: inherit
