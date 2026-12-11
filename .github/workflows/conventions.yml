@@ -5,7 +5,7 @@ on:
 
 jobs:
   check:
-    runs-on: [self-hosted, sniffa]
+    runs-on: [sniffa-light]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +44,7 @@ jobs:
             zricethezav/gitleaks:v8.30.1 git /repo --log-opts="$BASE..$HEAD" --redact --no-banner --exit-code 1
 
   label:
-    runs-on: [self-hosted, sniffa]
+    runs-on: [sniffa-light]
     timeout-minutes: 30
     steps:
       - name: Label from title
